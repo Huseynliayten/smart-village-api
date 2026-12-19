@@ -1,104 +1,91 @@
-﻿import asyncio
-from contextlib import asynccontextmanager
-import json
+﻿from datetime import datetime, timezone
 from pathlib import Path
-import random
-from fastapi import FastAPI, Header, HTTPException, Request, WebSocket, WebSocketDisconnect, status
-from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
+from fastapi import FastAPI, HTTPException
 from fastapi.staticfiles import StaticFiles
 
-from app.engine import engine
-from app.limiter import IdempotencyStore, SlidingWindowLimiter
-from app.schemas import ChaosConfig, ReadingIn, ReadingOut
+from app.schemas import HouseStatusRequest, SensorOverrideRequest
 
-BASE_DIR = Path(__file__).resolve().parent.parent
-STATIC_DIR = BASE_DIR / "static"
-IMAGES_DIR = BASE_DIR / "images"
+app = FastAPI(title="Smart Village Management API (Python)")
 
-limiter = SlidingWindowLimiter(max_requests=25, window_sec=10)
-idem_store = IdempotencyStore(ttl_sec=300)
-
-
-@asynccontextmanager
-async def lifespan(app: FastAPI):
-    task = asyncio.create_task(engine.simulator_loop())
-    yield
-    task.cancel()
-
-
-app = FastAPI(title="Zəngilan Smart Village Anomaly Stream API", version="2.1.0", lifespan=lifespan)
-app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
-if IMAGES_DIR.exists():
-    app.mount("/images", StaticFiles(directory=IMAGES_DIR), name="images")
-
-
-@app.middleware("http")
-async def chaos_and_limit_middleware(request: Request, call_next):
-    if request.url.path.startswith("/api/"):
-        try:
-            limiter.check(request)
-        except HTTPException as exc:
-            return JSONResponse(status_code=exc.status_code, content={"detail": exc.detail}, headers=exc.headers)
-        if engine.latency_ms > 0:
-            await asyncio.sleep(engine.latency_ms / 1000)
-        if engine.fail_rate > 0 and random.random() < engine.fail_rate:
-            return JSONResponse(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, content={"detail": "Chaos fault injected"})
-    return await call_next(request)
+state = {
+    "sensors": {
+        "temperature": 26.1,
+        "humidity": 61.3,
+        "soil": 50.1,
+        "water": 80.3,
+        "solar": 3.9,
+        "manualOverride": False,
+        "updatedAt": datetime.now(timezone.utc).isoformat(),
+    },
+    "energy": {
+        "solarKwh": 237,
+        "batteryPct": 80,
+        "homesKwh": 122.3,
+        "streetLightsKwh": 44.1,
+        "gridBalanceKwh": 70.6,
+    },
+    "houses": {
+        1: {"id": 1, "name": "House 1", "status": "Active"},
+        2: {"id": 2, "name": "House 2", "status": "Active"},
+    },
+}
 
 
-@app.get("/")
-async def home():
-    return FileResponse(STATIC_DIR / "index.html")
+def build_ai_status(soil: float) -> dict:
+    if soil < 35:
+        return {
+            "irrigation": "Active",
+            "level": "alert",
+            "message": "Torpaq rütubəti aşağıdır. Suvarma aktivdir.",
+        }
+    if soil < 60:
+        return {
+            "irrigation": "Standby",
+            "level": "warning",
+            "message": "Torpaq rütubəti orta səviyyədədir. Sistem gözləmədədir.",
+        }
+    return {
+        "irrigation": "Off",
+        "level": "ok",
+        "message": "Torpaq rütubəti normaldır.",
+    }
 
 
-@app.post("/api/v1/readings", response_model=ReadingOut, status_code=status.HTTP_201_CREATED)
-async def ingest_reading(payload: ReadingIn, idempotency_key: str | None = Header(default=None, alias="Idempotency-Key")):
-    cached = idem_store.get(idempotency_key)
-    if cached:
-        return cached
-    event = engine.evaluate(payload.sensor_id, payload.city, payload.temp_c, payload.pm25)
-    idem_store.set(idempotency_key, event)
-    await engine.publish(event)
-    return event
+@app.get("/api/sensors")
+def get_sensors():
+    soil = state["sensors"]["soil"]
+    return {
+        "sensors": state["sensors"],
+        "ai": build_ai_status(soil),
+    }
 
 
-@app.get("/api/v1/readings")
-async def get_recent(anomalies_only: bool = False, limit: int = 30):
-    items = list(engine.history)
-    if anomalies_only:
-        items = [x for x in items if x["is_anomaly"]]
-    return {"count": len(items[-limit:]), "items": items[-limit:]}
+@app.get("/api/energy")
+def get_energy():
+    return state["energy"]
 
 
-@app.get("/api/v1/stream")
-async def sse_stream():
-    q = engine.subscribe()
-
-    async def event_gen():
-        try:
-            while True:
-                event = await q.get()
-                yield f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
-        finally:
-            engine.unsubscribe(q)
-
-    return StreamingResponse(event_gen(), media_type="text/event-stream")
+@app.post("/api/sensors/override")
+def override_sensors(payload: SensorOverrideRequest):
+    if payload.soil is None:
+        raise HTTPException(status_code=400, detail="soil sahəsi mütləqdir")
+    state["sensors"]["soil"] = payload.soil
+    state["sensors"]["manualOverride"] = True
+    state["sensors"]["updatedAt"] = datetime.now(timezone.utc).isoformat()
+    return {
+        "sensors": state["sensors"],
+        "ai": build_ai_status(payload.soil),
+    }
 
 
-@app.websocket("/ws/sensors")
-async def websocket_stream(ws: WebSocket):
-    await ws.accept()
-    q = engine.subscribe()
-    try:
-        while True:
-            event = await q.get()
-            await ws.send_json(event)
-    except WebSocketDisconnect:
-        engine.unsubscribe(q)
+@app.patch("/api/houses/{house_id}/status")
+def update_house_status(house_id: int, payload: HouseStatusRequest):
+    house = state["houses"].get(house_id)
+    if not house:
+        raise HTTPException(status_code=404, detail="House not found")
+    house["status"] = payload.status
+    return {"house": house}
 
 
-@app.post("/admin/chaos")
-async def update_chaos(cfg: ChaosConfig):
-    engine.fail_rate = cfg.fail_rate
-    engine.latency_ms = cfg.latency_ms
-    return {"status": "updated", "fail_rate": cfg.fail_rate, "latency_ms": cfg.latency_ms}
+if Path("public").exists():
+    app.mount("/", StaticFiles(directory="public", html=True), name="public")
