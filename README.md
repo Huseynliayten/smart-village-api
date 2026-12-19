@@ -1,17 +1,11 @@
-﻿# Smart Village Management System API (Zəngilan)
+﻿# Smart Village Management System API (FastAPI)
 
-Node.js / Express əsaslı REST və SSE backend API və dashboard interfeysi.
+Python (FastAPI + Pydantic) backend for Smart Village sensors, energy, overrides, and house status management.
 
-## İşə salma
-npm install
-node ./server.js
+## Run locally
+```bash
+.venv\\Scripts\\Activate.ps1
+uvicorn app.main:app --reload --port 3000
+```
 
-## Əsas endpoint-lər
-- GET /api/sensors
-- GET /api/sensors/history
-- POST /api/sensors/override
-- GET /api/energy
-- GET /api/stats
-- GET /api/houses
-- PATCH /api/houses/:id/status
-- GET /api/stream
+Swagger UI: [http://127.0.0.1:3000/docs](http://127.0.0.1:3000/docs)
