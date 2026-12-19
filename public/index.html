@@ -1,0 +1,254 @@
+﻿<!DOCTYPE html>
+<html lang="az">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Zəngilan Smart Village Management System</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet"
+href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+<header>
+<div class="header-container">
+<h1>🌾 Smart Village Management System</h1>
+<p>Zəngilan Ağıllı Kənd İdarəetmə Platforması</p>
+<button id="darkBtn">
+🌙 Dark Mode
+</button>
+</div>
+</header>
+<section class="hero">
+<div class="hero-content">
+<h2>Ağıllı Kənd</h2>
+<p>
+IoT Sensorlar, Süni İntellekt,
+Ağıllı Evlər və Rəqəmsal İdarəetmə
+ilə təchiz olunmuş Smart Village.
+</p>
+</div>
+</section>
+<section class="dashboard-title">
+<h2>📊 Real Vaxt Monitorinqi</h2>
+</section>
+<section class="cards">
+<div class="card">
+<h3>🌡 Temperatur</h3>
+<p id="temp">--</p>
+</div>
+<div class="card">
+<h3>💧 Rütubət</h3>
+<p id="humidity">--</p>
+</div>
+<div class="card">
+<h3>🌱 Torpaq</h3>
+<p id="soil">--</p>
+</div>
+<div class="card">
+<h3>🚿 Suvarma</h3>
+<p id="irrigation">OFF</p>
+</div>
+<div class="card">
+<h3>💦 Su Səviyyəsi</h3>
+<p id="water">--</p>
+</div>
+<div class="card">
+<h3>☀ Günəş Enerjisi</h3>
+<p id="solar">--</p>
+</div>
+</section>
+<section class="ai-panel">
+<h2>Rütubət səviyyəsi</h2>
+<p id="aiMessage">
+Məlumat gözlənilir...
+</p>
+</section>
+<section class="chart-box">
+<h2>📈 Temperatur Analizi</h2>
+<canvas id="sensorChart"></canvas>
+</section>
+<section class="map-section">
+<h2>🗺 Smart Village Xəritəsi</h2>
+<div id="map"></div>
+</section>
+<section class="village-stats">
+<h2>📊 Kənd Statistikası</h2>
+<div class="stats-grid">
+<div class="stat-card">
+<h3>🏠 Ümumi Ev</h3>
+<p>200</p>
+</div>
+<div class="stat-card">
+<h3>👨‍👩‍👧‍👦 Əhali</h3>
+<p>850</p>
+</div>
+<div class="stat-card">
+<h3>⚡ Günəş Paneli</h3>
+<p>180</p>
+</div>
+<div class="stat-card">
+<h3>🌱 Əkin Sahəsi</h3>
+<p>450 ha</p>
+</div>
+<div class="stat-card">
+<h3>💧 Su Sensoru</h3>
+<p>85</p>
+</div>
+<div class="stat-card">
+<h3>📡 IoT Qurğular</h3>
+<p>350</p>
+</div>
+</div>
+</div>
+</section>
+<section class="energy-section">
+<h2>⚡ Enerji İdarəetməsi</h2>
+<div class="energy-grid">
+<div class="energy-card">
+<h3>☀ Günəş Enerjisi</h3>
+<p class="energy-value">
+245 kWh
+</p>
+</div>
+<div class="energy-card">
+<h3>🔋 Batareya Səviyyəsi</h3>
+<p class="energy-value">
+89%
+</p>
+</div>
+<div class="energy-card">
+<h3>🏡 Evlərin İstehlakı</h3>
+<p class="energy-value">
+120 kWh
+</p>
+</div>
+<div class="energy-card">
+<h3>💡 Küçə İşıqları</h3>
+<p class="energy-value">
+48 kWh
+</p>
+</div>
+</div>
+</section>
+<section class="sensor-section">
+<h2>📡 Sensorların Vəziyyəti</h2>
+<div class="sensor-grid">
+<div class="sensor-card active">
+<h3>🌡 Temperatur Sensoru</h3>
+<p>Aktiv</p>
+</div>
+<div class="sensor-card active">
+<h3>💧 Rütubət Sensoru</h3>
+<p>Aktiv</p>
+</div>
+<div class="sensor-card active">
+<h3>🌱 Torpaq Sensoru</h3>
+<p>Aktiv</p>
+</div>
+<div class="sensor-card active">
+<h3>🚿 Suvarma Sensoru</h3>
+<p>Aktiv</p>
+</div>
+<div class="sensor-card active">
+<h3>☀ Günəş Sensoru</h3>
+<p>Aktiv</p>
+</div>
+<div class="sensor-card warning">
+<h3>🔋 Batareya Sensoru</h3>
+<p>Yoxlanmalıdır</p>
+</div>
+</div>
+</section>
+<section class="services-section">
+<h2>🏢 Ağıllı Kənd Xidmətləri</h2>
+<div class="services-grid">
+<div class="service-card">
+<h3>🏥 Tibb Mərkəzi</h3>
+<p>
+24/7 fəaliyyət göstərən
+rəqəmsal sağlamlıq xidməti.
+</p>
+</div>
+<div class="service-card">
+<h3>🏫 Məktəb</h3>
+<p>
+Müasir texnologiyalarla
+təchiz olunmuş təhsil sistemi.
+</p>
+</div>
+<div class="service-card">
+<h3>🚌 Nəqliyyat</h3>
+<p>
+Ağıllı marşrut və izləmə sistemi.
+</p>
+</div>
+<div class="service-card">
+<h3>📶 İnternet</h3>
+<p>
+Yüksək sürətli fiber-optik şəbəkə.
+</p>
+</div>
+</div>
+</section>
+<section class="about-section">
+<h2>🌾 Zəngilan Smart Village</h2>
+<div class="about-content">
+<p>
+Zəngilan Ağıllı Kənd Layihəsi
+müasir texnologiyaların kənd həyatına
+inteqrasiyası məqsədilə yaradılmışdır.
+</p>
+<p>
+Layihədə IoT sensorları,
+ağıllı suvarma sistemləri,
+günəş enerjisi panelləri,
+rəqəmsal kənd təsərrüfatı,
+elektron xidmətlər və
+süni intellekt əsaslı idarəetmə
+həlləri tətbiq olunur.
+</p>
+<p>
+Bu sistem kənd sakinlərinin
+həyat keyfiyyətini artırmaq,
+enerji və su resurslarından
+səmərəli istifadə etmək
+və kənd təsərrüfatında
+məhsuldarlığı yüksəltmək
+üçün nəzərdə tutulmuşdur.
+</p>
+</div>
+</section>
+<div id="notification"></div>
+<footer>
+<div class="footer-container">
+<div>
+<h3>🌾 Smart Village</h3>
+<p>
+Zəngilan Ağıllı Kənd
+İdarəetmə Platforması
+</p>
+</div>
+<div>
+<h3>📞 Əlaqə</h3>
+<p>+994 12 000 00 00</p>
+<p>info@smartvillage.az</p>
+</div>
+<div>
+<h3>📍 Ünvan</h3>
+<p>Zəngilan, Azərbaycan</p>
+</div>
+</div>
+<div class="copyright">
+<p>
+© 2026 Smart Village Management System
+</p>
+</div>
+</footer>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="script.js"></script>
+</body>
+</html>
+
+
+
